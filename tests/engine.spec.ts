@@ -14,6 +14,11 @@ import { AutoCompactEngine } from '../src/index.ts'
 import { decidePressurePolicy } from '../src/policy.ts'
 import { withDerivedPolicy } from '../src/view.ts'
 
+/** Minimal 0.3+ session-projection registry seam matching `ProjectionHandle.stateOf`. */
+type ProjectionStub = {
+  register: () => Promise<{ stateOf: () => null }>
+}
+
 const PROVIDER = 'stub-provider'
 const MODEL = 'stub-model'
 const MEGA_WINDOW = 1_000_000
@@ -59,6 +64,10 @@ function stubContext(
     },
   } as never)
   ctx.provide('sessions', { flush: async () => {} } as never)
+  const projections: ProjectionStub = {
+    register: () => Promise.resolve({ stateOf: () => null }),
+  }
+  ctx.provide('sessionProjections', projections as never)
   return { ctx, counts }
 }
 

@@ -23,9 +23,9 @@ const TOOL = join(ROOT, 'tools', 'harness-matrix.mjs')
  * at -0 so the dsh plugin gate, which reads prereleases anywhere, stops there.
  */
 const RANGE =
-  '>=0.1.5-rc.1 <0.1.6-0 || >=0.1.6-0 <0.1.7-0 || >=0.1.7-0 <0.2.0-0 || >=0.2.0-0 <0.2.1-0 || >=0.2.1-0 <0.2.2-0 || >=0.2.2-0 <0.3.0-0'
+  '>=0.1.5-rc.1 <0.1.6-0 || >=0.1.6-0 <0.1.7-0 || >=0.1.7-0 <0.2.0-0 || >=0.2.0-0 <0.2.1-0 || >=0.2.1-0 <0.2.2-0 || >=0.2.2-0 <0.3.0-0 || >=0.3.0-0 <0.4.0-0'
 /** The same line as one span, which npm reads as refusing every later prerelease line. */
-const SPANNING = '>=0.1.5-rc.1 <0.3.0-0'
+const SPANNING = '>=0.1.5-rc.1 <0.4.0-0'
 /** The releases the gates passed against; each one is a distinct line of evidence. */
 const VERIFIED = [
   '0.1.5-rc.2',
@@ -36,6 +36,8 @@ const VERIFIED = [
   '0.2.1-rc.3',
   '0.2.1-rc.5',
   '0.2.2-rc.1',
+  '0.2.2-rc.5',
+  '0.3.0-rc.2',
 ]
 /** A release no gate has seen: neither a verified release nor the range's first candidate. */
 const UNVERIFIED = '0.1.5-rc.1'
@@ -123,7 +125,7 @@ describe('harness matrix acceptance', () => {
 
 describe('harness matrix range and peer rules', () => {
   it('rejects a verified release outside the range', () => {
-    for (const release of ['0.3.0', '0.3.0-rc.1']) {
+    for (const release of ['0.4.0', '0.4.0-rc.1']) {
       const broken = matrix()
       broken.dsh.compatibility.dshReleases[release] = 'compatible'
       const { code, output } = guard(broken)

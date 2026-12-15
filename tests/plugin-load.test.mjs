@@ -53,6 +53,9 @@ test('built package mounts as the compaction service over stub dependencies', as
     },
   })
   ctx.provide('sessions', { flush: async () => {} })
+  ctx.provide('sessionProjections', {
+    register: () => Promise.resolve({ stateOf: () => null }),
+  })
 
   const engine = new plugin.default(ctx, { thresholdTokens: CAP_200K, auto: false })
   assert.ok(ctx.compaction, 'the built engine must occupy the compaction service slot')

@@ -6,7 +6,9 @@ models, while every model whose window is already smaller than that budget keeps
 its proportional trigger.
 
 ```text
-trigger = min(thresholdTokens, floor(contextWindow x thresholdRatio))
+trigger = min(thresholdTokens, shippedTrigger)
+# 0.2.x: shippedTrigger = floor(contextWindow x thresholdRatio)
+# 0.3+:  shippedTrigger = floor(min(contextWindow x thresholdRatio, contextWindow - reservedCompletion - headroomTokens))
 ```
 
 Releases publish to npm as
@@ -21,12 +23,12 @@ npm token is stored. The code is [MIT licensed](LICENSE).
 - uv for the release-helper checks. They require a uv-managed Python and stop
   if uv is absent, so a minimal PATH cannot select the system Python.
 - A DeepSeek Harness install on the supported line: `0.1.5-rc.1` up to, but
-  not including, `0.3.0` and its prereleases, verified against `0.1.5-rc.2`,
+  not including, `0.4.0` and its prereleases, verified against `0.1.5-rc.2`,
   `0.1.5-rc.3`, `0.1.7-rc.2`, `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.1-rc.3`,
-  `0.2.1-rc.5`, `0.2.2-rc.1`, and `0.2.2-rc.5`. The range in `package.json`
-  spells one `>=lower <upper-0` alternative per line, so npm and the harness
-  read it the same way (see [RELEASE.md](RELEASE.md#harness-matrix)). The
-  plugin declares that range as a peer dependency, so a profile resolves the
+  `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.5`, and `0.3.0-rc.2`. The range in
+  `package.json` spells one `>=lower <upper-0` alternative per line, so npm and
+  the harness read it the same way (see [RELEASE.md](RELEASE.md#harness-matrix)).
+  The plugin declares that range as a peer dependency, so a profile resolves the
   harness copy it already has rather than a second framework instance, and
   `dsh.compatibility.dshReleases` names the releases that passed the gates —
   the harness refuses an install whose peer range does not cover it.
@@ -41,7 +43,7 @@ per-route override.
 | `thresholdTokens` | — | Absolute trigger budget in tokens. Omitted means the ratio trigger alone. |
 | `retainShare` | `0.2` | Retained tail as a fraction of the derived trigger, applied only when the budget is what triggers condensation. |
 | `modelPolicies[].thresholdTokens` | — | Budget for one exact `provider`/`model` route. |
-| `thresholdRatio`, `retainRatio`, `retainTokens`, `summarizationProvider`, `summarizationModel`, `maxTokens`, `compactionRetries`, `maxOverflowRetries`, `modelPolicies`, `auto` | shipped | Unchanged; see the shipped backend documentation. |
+| `thresholdRatio`, `headroomTokens`, `retainRatio`, `retainTokens`, `summarizationProvider`, `summarizationModel`, `maxTokens`, `compactionRetries`, `maxOverflowRetries`, `modelPolicies`, `auto` | shipped | Unchanged; see the shipped backend documentation. |
 
 ```yaml
 - id: auto-compact
@@ -107,8 +109,9 @@ Two consequences are worth knowing:
 ## How it works
 
 The absolute budget cannot be expressed as a shipped setting, so the engine
-subclasses the shipped backend and overrides `compactIfNeeded` for the pressure
-trigger only:
+subclasses the shipped backend and intercepts pressure compaction — via
+`compactPressure` on harness `0.3+` (covering both step-boundary pressure and
+pre-step model switches) and `compactIfNeeded` on harness `0.2.x`:
 
 1. Read the durable route and the budget for it. Below the budget, delegate
    unchanged and make no capacity lookup.

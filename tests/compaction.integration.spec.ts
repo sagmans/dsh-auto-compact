@@ -10,7 +10,14 @@ import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
 import LlmRuntime, { createMessage, createUserMessage, LlmAdapter } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import type { Session, SessionHeader } from '@deepseek-ai/dsh-session'
+import { checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
+import {
+  ArraySessionData,
+  type SessionData,
+  SessionDataService,
+} from '@deepseek-ai/dsh-session-data'
+import SessionStore, { Session as SessionImpl } from '@deepseek-ai/dsh-session-store'
 
 import { AutoCompactEngine } from '../src/index.ts'
 
@@ -67,9 +74,23 @@ function surfaceMeter() {
   }
 }
 
+/** Minimal in-memory `sessionData` provider required to construct `SessionImpl` in 0.3.x tests. */
+class MemorySessionData extends SessionDataService {
+  protected override createData(header: SessionHeader): Promise<SessionData> {
+    return Promise.resolve(
+      new ArraySessionData(checkSessionLog(header.id, header, [], undefined, 'snapshot'), this),
+    )
+  }
+
+  override open(): Promise<never> {
+    throw new Error('open is unused in compaction integration tests')
+  }
+}
+
 /** Closed turns plus one open turn, mirroring a durable streamed conversation. */
-function conversation(turns: number): Session {
-  const session = Session.create(SessionId(`integration-${turns}`))
+async function conversation(sessionData: SessionDataService, turns: number): Promise<Session> {
+  const data = await sessionData.create(SessionId(`integration-${turns}`))
+  const session = SessionImpl.fromData(data, { mode: 'create' })
   for (let turn = 1; turn <= turns; turn += 1) {
     session.append('turn/start', { turn })
     session.append(
@@ -112,11 +133,16 @@ function conversation(turns: number): Session {
 async function attempt(budget: number | undefined) {
   const ctx = new Context()
   void new LlmRuntime(ctx)
+  const sessionData = new MemorySessionData(ctx)
+  await ctx.plugin(SessionStore)
   ctx.llm.registerAdapter([PROVIDER], new SummaryAdapter())
   ctx.provide('tokenMeter', surfaceMeter() as never)
-  ctx.provide('sessions', { flush: async () => {} } as never)
+  const projections: { register: () => Promise<{ stateOf: () => null }> } = {
+    register: () => Promise.resolve({ stateOf: () => null }),
+  }
+  ctx.provide('sessionProjections', projections as never)
 
-  const session = conversation(TURNS)
+  const session = await conversation(sessionData, TURNS)
   const before = session.surface.nodes.length
   const pressure = before * NODE_TOKENS
   const engine = new AutoCompactEngine(ctx, budget === undefined ? {} : { thresholdTokens: budget })
