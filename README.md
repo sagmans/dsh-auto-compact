@@ -18,7 +18,7 @@ npm token is stored. The code is [MIT licensed](LICENSE).
 
 ## Requirements
 
-- Node.js 24 LTS (verified with 24.22.1).
+- Node.js 24 LTS (verified with 24.24.0).
 - pnpm 11.21.0 for this repository.
 - uv for the release-helper checks. They require a uv-managed Python and stop
   if uv is absent, so a minimal PATH cannot select the system Python.
