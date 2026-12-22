@@ -8,11 +8,25 @@ carry a breaking change, and a patch carries only fixes.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-22
+
+### Compatibility
+
+- Verified against DeepSeek Harness `0.3.0-rc.4`, the release the registry
+  serves as `latest`, while keeping earlier verified lines including
+  `0.2.2-rc.5` and `0.3.0-rc.2`. Moved harness `devDependencies` to `0.3.0-rc.4`
+  with `cordis` `4.2.1` and `schemastery` `3.20.1`.
+
 ### Security
 
 - The tag release workflow and `mise.toml` move to Node `24.24.0` for the
   December 2026 LTS security release; the runtime baseline note in `README.md`
   updates to match.
+- Development installs temporarily exempt the exact versions of DeepSeek Harness
+  `0.3.0-rc.4` and its locked dependencies (379 packages) from the seven-day
+  release-age window, with the owner's approval. Remove the waiver on or after
+  `2026-12-24 12:21 UTC`, when the youngest entry
+  (`@deepseek-ai/dsh-client-ui-tool@0.3.0-rc.4`) clears the window.
 
 ## [0.4.0] - 2026-12-16
 
@@ -264,7 +278,8 @@ Its changes ship in 0.3.1; the signed tag remains unchanged.
   carries the same fix they do rather than a second implementation that would
   drift from them.
 
-[Unreleased]: https://github.com/sagmans/dsh-auto-compact/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/sagmans/dsh-auto-compact/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/sagmans/dsh-auto-compact/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/sagmans/dsh-auto-compact/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/sagmans/dsh-auto-compact/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/sagmans/dsh-auto-compact/compare/v0.2.1...v0.3.0
