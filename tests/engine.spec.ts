@@ -86,7 +86,7 @@ async function outcome(call: Promise<unknown>): Promise<'null' | 'value' | 'erro
   )
 }
 
-describe('AutoCompactEngine', () => {
+describe('AutoCompactEngine configuration and policy derivation', () => {
   it('loads a configuration that carries the plugin-only fields', () => {
     const { ctx } = stubContext(MEGA_WINDOW, 0)
     const engine = new AutoCompactEngine(ctx, {
@@ -149,7 +149,9 @@ describe('AutoCompactEngine', () => {
       assert.equal(engine.config.retainTokens, undefined)
     })
   })
+})
 
+describe('AutoCompactEngine compaction delegation', () => {
   it('delegates to the shipped engine unchanged without an absolute budget', async () => {
     const { ctx, counts } = stubContext(MEGA_WINDOW, CAP_200K)
     const engine = new AutoCompactEngine(ctx, {})
